@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Petugas - Pendataan Kondisi Siswa</title>
+    <link rel="icon" type="image/png" href="/images/logo.png">
+    <link rel="shortcut icon" type="image/png" href="/images/logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body class="bg-blue-50/60 min-h-screen flex text-gray-800">
+    <%
+        const activeTab = typeof tab !== 'undefined' && tab ? tab : 'pengajuan';
+        const statusCounts = typeof counts !== 'undefined' && counts ? counts : {
+            'Belum Ditinjau': 0,
+            'Perlu Komunikasi': 0,
+            'Dirujuk BK': 0,
+            'Dalam Pendampingan': 0,
+            'Selesai': 0
+        };
+        const submissions = typeof daftar !== 'undefined' && Array.isArray(daftar) ? daftar : [];
+        const selectedDetail = typeof detail !== 'undefined' ? detail : null;
+        const searchQuery = typeof search !== 'undefined' ? search : '';
+        const statusFilter = typeof status !== 'undefined' ? status : '';
+
+        const pPageNow = typeof pengajuanPage !== 'undefined' ? pengajuanPage : 1;
+        const pPagesCount = typeof pengajuanTotalPages !== 'undefined' ? pengajuanTotalPages : 1;
+        const pTotal = typeof pengajuanTotal !== 'undefined' ? pengajuanTotal : submissions.length;
+        const pStartNo = (pPageNow - 1) * 5;
+
+        const pageNow = typeof currentPage !== 'undefined' ? currentPage : 1;
+        const pagesCount = typeof totalPages !== 'undefined' ? totalPages : 1;
+        const usersTotal = typeof totalUsers !== 'undefined' ? totalUsers : (typeof usersList !== 'undefined' && Array.isArray(usersList) ? usersList.length : 0);
+        const startNo = (pageNow - 1) * 5;
+        const akunRows = typeof usersList !== 'undefined' && Array.isArray(usersList) ? usersList : [];
+        const loginsList = typeof recentLogins !== 'undefined' && Array.isArray(recentLogins) ? recentLogins : [];
+        const uSearch = typeof userSearch !== 'undefined' ? userSearch : '';
+        const rFilter = typeof roleFilter !== 'undefined' ? roleFilter : '';
+
+        const logsList = typeof auditLogs !== 'undefined' && Array.isArray(auditLogs) ? auditLogs : [];
+        const aPageNow = typeof auditPage !== 'undefined' ? auditPage : 1;
+        const aPagesCount = typeof auditTotalPages !== 'undefined' ? auditTotalPages : 1;
+        const aTotal = typeof auditTotal !== 'undefined' ? auditTotal : logsList.length;
+        const aStartNo = (aPageNow - 1) * 5;
+        const aSearch = typeof auditSearch !== 'undefined' ? auditSearch : '';
+        const aAction = typeof auditAction !== 'undefined' ? auditAction : '';
+
+        const successMsg = typeof success !== 'undefined' && success ? success : '';
+        const errorMsg = typeof error !== 'undefined' && error ? error : '';
+
+        const buildPengajuanPageUrl = (p) => {
+            const params = new URLSearchParams({
+                tab: 'pengajuan',
+                pengajuanPage: String(p),
+                search: searchQuery,
+                status: statusFilter
+            });
+            return '/petugas/dashboard?' + params.toString();
+        };
+
+        const buildPageUrl = (p) => {
+            const params = new URLSearchParams({
+                tab: 'akun',
+                page: String(p),
+                userSearch: uSearch,
+                roleFilter: rFilter
+            });
+            return '/petugas/dashboard?' + params.toString();
+        };
+
+        const buildAuditPageUrl = (p) => {
+            const params = new URLSearchParams({
+                tab: 'audit',
+                auditPage: String(p),
+                auditSearch: aSearch,
+                auditAction: aAction
+            });
+            return '/petugas/dashboard?' + params.toString();
+        };
+    %>
+
+    <aside class="w-64 bg-blue-100/70 border-r border-blue-200 flex flex-col justify-between p-6 shrink-0">
+        <div>
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-10 h-10 rounded-xl bg-white border border-blue-200 flex items-center justify-center overflow-hidden shadow-sm">
+                    <img src="/images/smkn8.png" alt="Logo" class="w-full h-full object-contain p-1">
+                </div>
+                <span class="font-bold text-sm leading-tight">Pendataan<br>Kondisi Siswa</span>
+            </div>
+
+            <nav class="space-y-2 text-sm">
+                <a href="/petugas/dashboard?tab=pengajuan"
+                    class="flex items-center gap-3 px-4 py-3 rounded-xl <%= activeTab === 'pengajuan' ? 'bg-white text-blue-600 font-semibold shadow-sm' : 'text-gray-600 hover:bg-white/60' %>">
+                    <i class="fa-solid fa-clipboard-list"></i> Data Pengajuan
+                </a>
+                <a href="/petugas/dashboard?tab=akun"
+                    class="flex items-center gap-3 px-4 py-3 rounded-xl <%= activeTab === 'akun' ? 'bg-white text-blue-600 font-semibold shadow-sm' : 'text-gray-600 hover:bg-white/60' %>">
+                    <i class="fa-solid fa-users-gear"></i> Manajemen Akun
+                </a>
+                <a href="/petugas/dashboard?tab=buat-akun"
+                    class="flex items-center gap-3 px-4 py-3 rounded-xl <%= activeTab === 'buat-akun' ? 'bg-white text-blue-600 font-semibold shadow-sm' : 'text-gray-600 hover:bg-white/60' %>">
+                    <i class="fa-solid fa-user-plus"></i> Buat Akun
+                </a>
+                <a href="/petugas/dashboard?tab=audit"
+                    class="flex items-center gap-3 px-4 py-3 rounded-xl <%= activeTab === 'audit' ? 'bg-white text-blue-600 font-semibold shadow-sm' : 'text-gray-600 hover:bg-white/60' %>">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Audit Log
+                </a>
+                <a href="/petugas/export" target="_blank"
+                    class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 hover:bg-white/60">
+                    <i class="fa-solid fa-print"></i> Cetak Laporan
+                </a>
+            </nav>
+        </div>
+
+        <a href="/logout"
+            class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 hover:bg-blue-200/50 text-sm">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+        </a>
+    </aside>
+
+    <main class="flex-1 flex flex-col min-w-0">
+        <header class="bg-blue-100/40 border-b border-blue-200/60 px-8 py-4 flex justify-end items-center gap-3">
+            <span class="text-sm font-medium text-gray-700">Halo, <%= user.nama_lengkap || user.username %>!</span>
+            <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-6xl space-y-6">
+            <% if (successMsg) { %>
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">
+                    <%= successMsg %>
+                </div>
+            <% } %>
+
+            <% if (errorMsg) { %>
+                <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                    <%= errorMsg %>
+                </div>
+            <% } %>
+
+            <% if (activeTab === 'pengajuan') { %>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">Dashboard Petugas</h1>
+                    <p class="text-sm text-gray-500 mt-1">Rekap dan tindak lanjut pengajuan kondisi siswa (maksimal 5 data per halaman).</p>
+
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6">
+                        <% Object.entries(statusCounts).forEach(([label, count]) => { %>
+                            <div class="bg-white p-4 rounded-2xl shadow-sm border border-blue-100">
+                                <p class="text-xs text-gray-500"><%= label %></p>
+                                <p class="text-2xl font-bold text-gray-800 mt-1"><%= count %></p>
+                            </div>
+                        <% }) %>
+                    </div>
+
+                    <form method="GET" action="/petugas/dashboard" class="bg-white p-4 rounded-2xl shadow-sm border border-blue-100 mt-6 flex flex-wrap gap-3">
+                        <input type="hidden" name="tab" value="pengajuan">
+                        <input type="text" name="search" value="<%= searchQuery %>" placeholder="Cari nama, username, atau kelas..."
+                            class="flex-1 min-w-[200px] px-4 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-blue-500">
+                        <select name="status" class="px-4 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-blue-500">
+                            <option value="">Semua Status</option>
+                            <% ['Belum Ditinjau', 'Perlu Komunikasi', 'Dirujuk BK', 'Dalam Pendampingan', 'Selesai'].forEach(st => { %>
+                                <option value="<%= st %>" <%= statusFilter === st ? 'selected' : '' %>><%= st %></option>
+                            <% }) %>
+                        </select>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                            Filter
+                        </button>
+                    </form>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-blue-100 overflow-hidden mt-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-blue-50/70 text-gray-700 border-b border-blue-100">
+                                    <tr>
+                                        <th class="py-3.5 px-4 font-semibold">No</th>
+                                        <th class="py-3.5 px-4 font-semibold">Siswa</th>
+                                        <th class="py-3.5 px-4 font-semibold">Kelas</th>
+                                        <th class="py-3.5 px-4 font-semibold">Status</th>
+                                        <th class="py-3.5 px-4 font-semibold">Tanggal</th>
+                                        <th class="py-3.5 px-4 font-semibold">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    <% if (submissions.length === 0) { %>
+                                        <tr>
+                                            <td colspan="6" class="py-6 px-4 text-center text-gray-400">Belum ada data pengajuan.</td>
+                                        </tr>
+                                    <% } %>
+                                    <% submissions.forEach((row, idx) => { %>
+                                        <tr class="hover:bg-blue-50/30">
+                                            <td class="py-3.5 px-4"><%= pStartNo + idx + 1 %></td>
+                                            <td class="py-3.5 px-4 font-semibold"><%= row.nama_lengkap %> <span class="text-xs text-gray-400">(@<%= row.username %>)</span></td>
+                                            <td class="py-3.5 px-4"><%= row.kelas || '-' %></td>
+                                            <td class="py-3.5 px-4">
+                                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
+                                                    <%= row.status_pengajuan %>
+                                                </span>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-xs text-gray-500"><%= new Date(row.created_at).toLocaleString('id-ID') %></td>
+                                            <td class="py-3.5 px-4">
+                                                <a href="/petugas/dashboard?tab=pengajuan&pengajuanPage=<%= pPageNow %>&detailId=<%= row.id %>"
+                                                    class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-xs font-semibold hover:bg-blue-100">
+                                                    Detail
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="px-4 py-3.5 bg-gray-50/70 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 text-sm">
+                            <span class="text-gray-500 text-xs">
+                                Halaman <%= pPageNow %> dari <%= pPagesCount %> (Total <%= pTotal %> pengajuan)
+                            </span>
+
+                            <div class="flex items-center gap-1.5">
+                                <a href="<%= buildPengajuanPageUrl(Math.max(1, pPageNow - 1)) %>"
+                                    class="px-3 py-1.5 rounded-lg border text-xs <%= pPageNow <= 1 ? 'pointer-events-none opacity-40 bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-blue-50' %>">
+                                    &laquo; Prev
+                                </a>
+
+                                <% for (let p = 1; p <= pPagesCount; p++) { %>
+                                    <a href="<%= buildPengajuanPageUrl(p) %>"
+                                        class="px-3 py-1.5 rounded-lg border text-xs font-semibold <%= p === pPageNow ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 hover:bg-blue-50' %>">
+                                        <%= p %>
+                                    </a>
+                                <% } %>
+
+                                <a href="<%= buildPengajuanPageUrl(Math.min(pPagesCount, pPageNow + 1)) %>"
+                                    class="px-3 py-1.5 rounded-lg border text-xs <%= pPageNow >= pPagesCount ? 'pointer-events-none opacity-40 bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-blue-50' %>">
+                                    Next &raquo;
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <% if (selectedDetail) { %>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-blue-200 mt-6 space-y-4">
+                            <div class="flex justify-between items-center border-b pb-3">
+                                <h2 class="text-lg font-bold text-gray-800">Detail Pengajuan #<%= selectedDetail.id %> - <%= selectedDetail.nama_lengkap %></h2>
+                                <a href="/petugas/dashboard?tab=pengajuan&pengajuanPage=<%= pPageNow %>" class="text-xs text-gray-500 hover:underline">Tutup</a>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <p><strong>Kelas:</strong> <%= selectedDetail.kelas || '-' %></p>
+                                <p><strong>Alamat:</strong> <%= selectedDetail.alamat %></p>
+                                <p><strong>Status Tinggal:</strong> <%= selectedDetail.status_tinggal %></p>
+                                <p><strong>Kondisi Hunian:</strong> <%= selectedDetail.kondisi_hunian %></p>
+                                <p><strong>Kondisi Keluarga:</strong> <%= selectedDetail.kondisi_keluarga %></p>
+                                <p><strong>Kendala:</strong> <%= selectedDetail.kendala || '-' %></p>
+                            </div>
+
+                            <% if (selectedDetail.foto_kondisi) { %>
+                                <div class="pt-2">
+                                    <p class="text-sm font-semibold mb-1.5">Foto Kondisi Siswa:</p>
+                                    <a href="<%= selectedDetail.foto_kondisi %>" target="_blank" class="inline-block">
+                                        <img src="<%= selectedDetail.foto_kondisi %>" alt="Foto Kondisi Siswa"
+                                            class="max-h-64 rounded-xl border border-blue-100 object-contain bg-gray-50 p-2">
+                                    </a>
+                                </div>
+                            <% } %>
+
+                            <form action="/petugas/pengajuan/<%= selectedDetail.id %>" method="POST" class="space-y-4 pt-3 border-t">
+                                <div>
+                                    <label class="block text-sm font-semibold mb-1">Status Pengajuan</label>
+                                    <select name="status_pengajuan" class="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm">
+                                        <% ['Belum Ditinjau', 'Perlu Komunikasi', 'Dirujuk BK', 'Dalam Pendampingan', 'Selesai'].forEach(st => { %>
+                                            <option value="<%= st %>" <%= selectedDetail.status_pengajuan === st ? 'selected' : '' %>><%= st %></option>
+                                        <% }) %>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold mb-1">Pesan untuk Siswa</label>
+                                    <textarea name="pesan_siswa" rows="2" class="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm"><%= selectedDetail.pesan_siswa || '' %></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold mb-1">Catatan Internal Petugas</label>
+                                    <textarea name="catatan_internal" rows="2" class="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm"><%= selectedDetail.catatan_internal || '' %></textarea>
+                                </div>
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                                    Simpan Perubahan
+                                </button>
+                            </form>
+                        </div>
+                    <% } %>
+                </div>
+            <% } %>
+
+            <% if (activeTab === 'akun') { %>
+                <div>
+                    <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+                        <div>
+                            <h1 class="text-xl font-bold text-gray-800">Manajemen Akun</h1>
+                            <p class="text-xs text-gray-500 mt-0.5">Menampilkan maksimal 5 akun per halaman.</p>
+                        </div>
+                        <a href="/petugas/dashboard?tab=buat-akun"
+                            class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                            + Buat Akun Baru
+                        </a>
+                    </div>
+
+                    <form method="GET" action="/petugas/dashboard" class="bg-white p-4 rounded-2xl shadow-sm border border-blue-100 mb-4 flex flex-wrap gap-3">
+                        <input type="hidden" name="tab" value="akun">
+                        <input type="text" name="userSearch" value="<%= uSearch %>" placeholder="Cari nama, username, atau kelas..."
+                            class="flex-1 min-w-[200px] px-4 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-blue-500">
+                        <select name="roleFilter" class="px-4 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-blue-500">
+                            <option value="">Semua Role</option>
+                            <option value="siswa" <%= rFilter === 'siswa' ? 'selected' : '' %>>Siswa</option>
+                            <option value="petugas" <%= rFilter === 'petugas' ? 'selected' : '' %>>Petugas</option>
+                        </select>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                            Cari
+                        </button>
+                    </form>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-blue-100 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-blue-50/70 text-gray-700 border-b border-blue-100">
+                                    <tr>
+                                        <th class="py-3.5 px-4 font-semibold">No</th>
+                                        <th class="py-3.5 px-4 font-semibold">Nama Lengkap</th>
+                                        <th class="py-3.5 px-4 font-semibold">Username</th>
+                                        <th class="py-3.5 px-4 font-semibold">Role / Kelas</th>
+                                        <th class="py-3.5 px-4 font-semibold">Login Terakhir</th>
+                                        <th class="py-3.5 px-4 font-semibold">Status Akun</th>
+                                        <th class="py-3.5 px-4 font-semibold">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    <% if (akunRows.length === 0) { %>
+                                        <tr>
+                                            <td colspan="7" class="py-6 px-4 text-center text-gray-400">Tidak ada data akun.</td>
+                                        </tr>
+                                    <% } %>
+                                    <% akunRows.forEach((u, idx) => { %>
+                                        <tr class="hover:bg-blue-50/30">
+                                            <td class="py-3.5 px-4"><%= startNo + idx + 1 %></td>
+                                            <td class="py-3.5 px-4 font-semibold text-gray-800"><%= u.nama_lengkap %></td>
+                                            <td class="py-3.5 px-4 text-gray-600"><%= u.username %></td>
+                                            <td class="py-3.5 px-4">
+                                                <% if (u.role === 'petugas') { %>
+                                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">Petugas</span>
+                                                <% } else { %>
+                                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-sky-100 text-sky-700">Siswa (<%= u.kelas || '-' %>)</span>
+                                                <% } %>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-gray-500">
+                                                <%= u.last_login ? new Date(u.last_login).toLocaleString('id-ID') : 'Belum pernah login' %>
+                                            </td>
+                                            <td class="py-3.5 px-4">
+                                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold <%= u.status_akun === 'aktif' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' %>">
+                                                    <%= u.status_akun === 'aktif' ? 'Aktif' : 'Nonaktif' %>
+                                                </span>
+                                            </td>
+                                            <td class="py-3.5 px-4">
+                                                <% if (u.id === user.id) { %>
+                                                    <span class="text-xs italic text-gray-400">Akun Anda</span>
+                                                <% } else { %>
+                                                    <form action="/petugas/akun/<%= u.id %>/status" method="POST" class="inline">
+                                                        <input type="hidden" name="status_akun" value="<%= u.status_akun === 'aktif' ? 'nonaktif' : 'aktif' %>">
+                                                        <button type="submit"
+                                                            class="px-3 py-1.5 rounded-lg text-xs font-semibold <%= u.status_akun === 'aktif' ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' %>">
+                                                            <%= u.status_akun === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' %>
+                                                        </button>
+                                                    </form>
+                                                <% } %>
+                                            </td>
+                                        </tr>
+                                    <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="px-4 py-3.5 bg-gray-50/70 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 text-sm">
+                            <span class="text-gray-500 text-xs">
+                                Halaman <%= pageNow %> dari <%= pagesCount %> (Total <%= usersTotal %> akun)
+                            </span>
+
+                            <div class="flex items-center gap-1.5">
+                                <a href="<%= buildPageUrl(Math.max(1, pageNow - 1)) %>"
+                                    class="px-3 py-1.5 rounded-lg border text-xs <%= pageNow <= 1 ? 'pointer-events-none opacity-40 bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-blue-50' %>">
+                                    &laquo; Prev
+                                </a>
+
+                                <% for (let p = 1; p <= pagesCount; p++) { %>
+                                    <a href="<%= buildPageUrl(p) %>"
+                                        class="px-3 py-1.5 rounded-lg border text-xs font-semibold <%= p === pageNow ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 hover:bg-blue-50' %>">
+                                        <%= p %>
+                                    </a>
+                                <% } %>
+
+                                <a href="<%= buildPageUrl(Math.min(pagesCount, pageNow + 1)) %>"
+                                    class="px-3 py-1.5 rounded-lg border text-xs <%= pageNow >= pagesCount ? 'pointer-events-none opacity-40 bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-blue-50' %>">
+                                    Next &raquo;
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <% } %>
+
+            <% if (activeTab === 'buat-akun') { %>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-800 mb-4">Buat Akun Baru</h1>
+                    <form action="/petugas/akun/tambah" method="POST" class="bg-white p-6 rounded-2xl shadow-sm border border-blue-100 space-y-4 max-w-xl">
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Nama Lengkap *</label>
+                            <input type="text" name="nama_lengkap" required class="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Username *</label>
+                            <input type="text" name="username" required class="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Password *</label>
+                            <input type="password" name="password" required minlength="6" class="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Role *</label>
+                            <select name="role" class="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm">
+                                <option value="siswa">Siswa</option>
+                                <option value="petugas">Petugas</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Kelas (wajib untuk Siswa)</label>
+                            <input type="text" name="kelas" placeholder="Contoh: XI RPL C" class="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Status Akun</label>
+                            <select name="status_akun" class="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm">
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Nonaktif</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                            Simpan Akun
+                        </button>
+                    </form>
+                </div>
+            <% } %>
+
+            <% if (activeTab === 'audit') { %>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-800 mb-1">Audit Log</h1>
+                    <p class="text-xs text-gray-500 mb-4">Menampilkan maksimal 5 log per halaman.</p>
+
+                    <form method="GET" action="/petugas/dashboard" class="bg-white p-4 rounded-2xl shadow-sm border border-blue-100 mb-4 flex flex-wrap gap-3">
+                        <input type="hidden" name="tab" value="audit">
+                        <input type="text" name="auditSearch" value="<%= aSearch %>" placeholder="Cari user atau keterangan..."
+                            class="flex-1 min-w-[200px] px-4 py-2 rounded-xl border border-gray-200 text-sm">
+                        <input type="text" name="auditAction" value="<%= aAction %>" placeholder="Filter aksi (login, tambah, ubah...)"
+                            class="px-4 py-2 rounded-xl border border-gray-200 text-sm">
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                            Filter
+                        </button>
+                    </form>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-blue-100 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-blue-50/70 text-gray-700 border-b border-blue-100">
+                                    <tr>
+                                        <th class="py-3.5 px-4 font-semibold">No</th>
+                                        <th class="py-3.5 px-4 font-semibold">Waktu</th>
+                                        <th class="py-3.5 px-4 font-semibold">User</th>
+                                        <th class="py-3.5 px-4 font-semibold">Aksi</th>
+                                        <th class="py-3.5 px-4 font-semibold">Keterangan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    <% if (logsList.length === 0) { %>
+                                        <tr>
+                                            <td colspan="5" class="py-6 px-4 text-center text-gray-400">Belum ada audit log.</td>
+                                        </tr>
+                                    <% } %>
+                                    <% logsList.forEach((log, idx) => { %>
+                                        <tr class="hover:bg-blue-50/30">
+                                            <td class="py-3.5 px-4"><%= aStartNo + idx + 1 %></td>
+                                            <td class="py-3.5 px-4 text-xs text-gray-500"><%= new Date(log.waktu).toLocaleString('id-ID') %></td>
+                                            <td class="py-3.5 px-4 font-medium"><%= log.nama_lengkap || log.username || ('User #' + log.user_id) %></td>
+                                            <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700"><%= log.aksi %></span></td>
+                                            <td class="py-3.5 px-4 text-gray-700"><%= log.keterangan %></td>
+                                        </tr>
+                                    <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="px-4 py-3.5 bg-gray-50/70 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 text-sm">
+                            <span class="text-gray-500 text-xs">
+                                Halaman <%= aPageNow %> dari <%= aPagesCount %> (Total <%= aTotal %> log)
+                            </span>
+
+                            <div class="flex items-center gap-1.5">
+                                <a href="<%= buildAuditPageUrl(Math.max(1, aPageNow - 1)) %>"
+                                    class="px-3 py-1.5 rounded-lg border text-xs <%= aPageNow <= 1 ? 'pointer-events-none opacity-40 bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-blue-50' %>">
+                                    &laquo; Prev
+                                </a>
+
+                                <% for (let p = 1; p <= aPagesCount; p++) { %>
+                                    <a href="<%= buildAuditPageUrl(p) %>"
+                                        class="px-3 py-1.5 rounded-lg border text-xs font-semibold <%= p === aPageNow ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 hover:bg-blue-50' %>">
+                                        <%= p %>
+                                    </a>
+                                <% } %>
+
+                                <a href="<%= buildAuditPageUrl(Math.min(aPagesCount, aPageNow + 1)) %>"
+                                    class="px-3 py-1.5 rounded-lg border text-xs <%= aPageNow >= aPagesCount ? 'pointer-events-none opacity-40 bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-blue-50' %>">
+                                    Next &raquo;
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+    </main>
+</body>
+
+</html>
